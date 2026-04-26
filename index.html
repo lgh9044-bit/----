@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>이종훈 시론 - 김언 '자세' 시뮬레이터</title>
+    <style>
+        body { margin: 0; background-color: #050505; color: #fff; font-family: sans-serif; overflow: hidden; }
+        #info { position: absolute; top: 20px; left: 20px; z-index: 100; pointer-events: none; }
+        .label { background: rgba(0,0,0,0.7); padding: 5px 10px; border-radius: 4px; font-size: 12px; border: 1px solid #444; }
+        #legend { position: absolute; bottom: 20px; right: 20px; background: rgba(0,0,0,0.8); padding: 15px; border: 1px dotted #888; }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <h2>김언 - 「자세」 궤적 분석</h2>
+        <p>제0공리: 대수적 증명과 기하적 직관은 상호작용한다.</p>
+    </div>
+    <div id="legend">
+        <div style="color: #00ff88;">● X축: 언어적 일탈 (Deviation)</div>
+        <div style="color: #0088ff;">● Y축: 시간성 (Time)</div>
+        <div style="color: #ff0055;">● Z축: 정동의 심연 (Affect)</div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // Scene Setup
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        camera.position.set(15, 10, 20);
+        controls.update();
+
+        // Grid & Axes
+        const gridHelper = new THREE.GridHelper(30, 30, 0x333333, 0x222222);
+        scene.add(gridHelper);
+        const axesHelper = new THREE.AxesHelper(15);
+        scene.add(axesHelper);
+
+        // --- 궤적 데이터 (종훈의 대수적 증명 기반) ---
+        const points = [
+            new THREE.Vector3(0, 0, 0),      // 공리1,2: 절대적 정지
+            new THREE.Vector3(1, 1, -2),     // thm1: 예고/잠재 (-a)
+            new THREE.Vector3(2, 5, -5),     // thm2: 십년전/계획 (-c)
+            new THREE.Vector3(0, 6, -20),    // singularity1: 발목/손목 취약 (-inf에 근접)
+            new THREE.Vector3(-3, 8, -8),    // thm4,5: 관찰자 개입 (-d, -e)
+            new THREE.Vector3(-1, 12, -12),  // thm6: 아름다움은 굳는다 (-f)
+            new THREE.Vector3(0, 15, -2)     // singularity2: 잠시/압도적시간 (수렴)
+        ];
+
+        const curve = new THREE.CatmullRomCurve3(points);
+        const curvePoints = curve.getPoints(100);
+        const geometry = new THREE.BufferGeometry().setFromPoints(curvePoints);
+        const material = new THREE.LineBasicMaterial({ color: 0x00ffff, linewidth: 2 });
+        const line = new THREE.Line(geometry, material);
+        scene.add(line);
+
+        // --- 마모된 파편 효과 (thm3, 7) ---
+        const particlesGeometry = new THREE.BufferGeometry();
+        const particlesCount = 500;
+        const posArray = new Float32Array(particlesCount * 3);
+        for(let i=0; i<particlesCount * 3; i++) {
+            posArray[i] = (Math.random() - 0.5) * 20;
+        }
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        const particlesMaterial = new THREE.PointsMaterial({ size: 0.05, color: 0xffaa00, transparent: true, opacity: 0.6 });
+        const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+        scene.add(particlesMesh);
+
+        // --- 노드 생성 (주요 지점) ---
+        const nodeGeo = new THREE.SphereGeometry(0.2);
+        const nodeMatRed = new THREE.MeshBasicMaterial({ color: 0xff0055 });
+        const nodeMatCyan = new THREE.MeshBasicMaterial({ color: 0x00ffff });
+
+        points.forEach((p, i) => {
+            const node = new THREE.Mesh(nodeGeo, i === 3 || i === 6 ? nodeMatRed : nodeMatCyan);
+            node.position.copy(p);
+            scene.add(node);
+            
+            // 싱귤래리티 효과 (빛나는 고리)
+            if (i === 3 || i === 6) {
+                const ringGeo = new THREE.TorusGeometry(0.5, 0.02, 16, 100);
+                const ring = new THREE.Mesh(ringGeo, nodeMatRed);
+                ring.position.copy(p);
+                ring.rotation.x = Math.PI / 2;
+                scene.add(ring);
+            }
+        });
+
+        // Animation
+        function animate() {
+            requestAnimationFrame(animate);
+            particlesMesh.rotation.y += 0.001;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
